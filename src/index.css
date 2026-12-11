@@ -1,34 +1,94 @@
 @import "tailwindcss";
 
-@theme {
-  /* تعريف الخط */
-  --font-sans: "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
-
-  /* تعريف ألوان البراند (CSE Unit) */
-  --color-brand-50: #fdf2f4;
-  --color-brand-100: #fbe6e9;
-  --color-brand-500: #8b1c36;
-  --color-brand-600: #71152b;
-  --color-brand-900: #3d0b17;
-
-  /* تعريف لون الخلفية (Surface) */
-  --color-surface: #FAFAFA;
+@font-face {
+  font-family: "Handjet";
+  src: url("./fonts/handjet-arabic-full-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
 }
 
-/* تأكيد تطبيق الخط والخلفية على الجسم */
+@theme {
+  --font-sans: "Handjet", "Montserrat", ui-sans-serif, system-ui, sans-serif;
+  --color-surface: #07111F;
+
+  
+  --color-brand-50: #1B1B45;
+  --color-brand-100: #272263;
+  --color-brand-300: #8B5CF6;
+  --color-brand-400: #7C4DFF;
+  --color-brand-500: #6C36FF;
+  --color-brand-600: #5B24F0;
+  --color-brand-900: #1E0F52;
+  --text-color-brand-100: #E4DBFF;
+  --text-color-brand-500: #A585FF;
+  --text-color-brand-600: #B39AFF;
+  --text-color-brand-700: #C9B6FF;
+  --text-color-brand-800: #D6CCFF;
+  --text-color-brand-900: #E4DBFF;
+
+  
+  --color-gray-50: #0B1628;
+  --color-gray-100: #1B2A45;
+  --color-gray-200: #263656;
+  --color-gray-300: #3A4B6E;
+  --color-gray-400: #7F8CA8;
+  --color-gray-500: #98A4BD;
+  --color-gray-600: #B6C0D4;
+  --color-gray-700: #D2D9E8;
+  --color-gray-800: #E8ECF5;
+  --color-gray-900: #F8FAFC;
+
+  
+  --background-color-white: #101D35;
+
+  
+  --background-color-red-50: #2A1523;
+  --background-color-red-100: #3D1A2A;
+  --border-color-red-100: #5C2536;
+  --text-color-red-500: #F87171;
+  --text-color-red-600: #FCA5A5;
+  --text-color-red-700: #FECACA;
+
+  --background-color-green-50: #0E2A27;
+  --background-color-green-100: #12392F;
+  --border-color-green-100: #1D5443;
+  --border-color-green-200: #24664F;
+  --text-color-green-600: #4ADE80;
+  --text-color-green-700: #86EFAC;
+  --background-color-emerald-50: #0E2A27;
+  --text-color-emerald-600: #34D399;
+
+  --background-color-amber-50: #2A2115;
+  --background-color-amber-100: #3B2D14;
+  --border-color-amber-100: #5A441A;
+  --border-color-amber-200: #6E5420;
+  --text-color-amber-600: #FBBF24;
+  --text-color-amber-700: #FCD34D;
+
+  --background-color-blue-50: #11264A;
+  --border-color-blue-100: #1E3F73;
+  --text-color-blue-600: #7DB2FF;
+}
+
 @layer base {
+  :root {
+   
+    color-scheme: dark;
+  }
+
   body {
     @apply bg-surface text-gray-800 antialiased font-sans;
   }
 
   @keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
 }

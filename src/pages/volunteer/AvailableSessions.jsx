@@ -13,6 +13,37 @@ const DAYS_OF_WEEK = [
   { id: 'Saturday', label: 'السبت' },
 ];
 
+// الباك إند لا يرجّع حالة المتقدمين، فنحفظ المقبولين في المتصفح لنخفيهم
+const acceptedKey = (sessionId) => `accepted-volunteers:${sessionId}`;
+
+const readAccepted = (sessionId) => {
+  try {
+    return JSON.parse(localStorage.getItem(acceptedKey(sessionId))) ?? [];
+  } catch {
+    return [];
+  }
+};
+
+// sync في الباك إند لا يغيّر حالة طلب موجود، لكن السجل الجديد يأخذ 'assigned' تلقائياً.
+// لذلك: (1) نرسل القائمة بدون المختارين فيُحذف طلبهم، (2) نرسلها كاملة فيُضافون من جديد.
+async function acceptVolunteers(sessionId, selectedIds, currentUserId) {
+  const url = `/sessions/${sessionId}/assign-volunteers`;
+  const { data } = await axiosClient.get(`/supervisor/sessions/${sessionId}/applicants`);
+  const allIds = data.volunteers.map((vol) => vol.id);
+  const otherIds = allIds.filter((id) => !selectedIds.includes(id));
+  const finalIds = [...new Set([...allIds, ...selectedIds])];
+
+  // المصفوفة الفارغة مرفوضة بالباك، فنضع رقم المشرف مؤقتاً (يُحذف بالطلب الثاني)
+  await axiosClient.post(url, { volunteer_ids: otherIds.length ? otherIds : [currentUserId] });
+
+  try {
+    await axiosClient.post(url, { volunteer_ids: finalIds });
+  } catch {
+    // محاولة ثانية حتى لا تضيع الطلبات المحذوفة
+    await axiosClient.post(url, { volunteer_ids: finalIds });
+  }
+}
+
 export default function AvailableSessions() {
   const { user } = useAuth();
   const [sessions, setSessions] = useState([]);
@@ -26,10 +57,11 @@ export default function AvailableSessions() {
   const [applicants, setApplicants] = useState([]);
   const [isLoadingApplicants, setIsLoadingApplicants] = useState(false);
   
+  // حالة اختيار المتطوعين (للمشرف)
   const [selectedVolunteerIds, setSelectedVolunteerIds] = useState([]);
   const [isAssigning, setIsAssigning] = useState(false);
 
-  // جلب البيانات ودمج حالة الطلب
+  // دالة جلب البيانات ودمج حالة الطلب
   const fetchData = async () => {
     try {
       const sessionsRes = await axiosClient.get('/volunteer/sessions');
@@ -66,9 +98,15 @@ export default function AvailableSessions() {
   const fetchApplicants = async (sessionId) => {
     setIsLoadingApplicants(true);
     try {
+      // جلب المتقدمين من الباك إند
       const response = await axiosClient.get(`/supervisor/sessions/${sessionId}/applicants`);
-      setApplicants(response.data.volunteers || []);
-      setSelectedVolunteerIds([]);
+      
+      console.log("المتقدمون من الباك إند:", response.data.volunteers);
+      
+      // تخزين المتقدمين
+      const accepted = readAccepted(sessionId);
+      setApplicants((response.data.volunteers || []).filter((vol) => !accepted.includes(vol.id)));
+      setSelectedVolunteerIds([]); // تصفير الاختيار
     } catch (err) {
       console.error("فشل جلب المتقدمين", err);
     } finally {
@@ -76,7 +114,6 @@ export default function AvailableSessions() {
     }
   };
 
-  // *** التعديل: جلب المتقدمين فقط إذا كان المستخدم هو المشرف على هذه الجلسة ***
   const handleOpenSession = async (session) => {
     const currentSession = sessions.find(s => s.id === session.id) || session;
     setSelectedSession(currentSession);
@@ -85,7 +122,7 @@ export default function AvailableSessions() {
     setError('');
     setSuccessMessage('');
 
-    // التحقق من أن المستخدم هو المشرف المسؤول عن الجلسة
+    // *** الشرط: جلب المتقدمين فقط إذا كان المستخدم هو المشرف على هذه الجلسة ***
     if (currentSession.supervisor_id === user.id) {
       await fetchApplicants(currentSession.id);
     }
@@ -118,12 +155,15 @@ export default function AvailableSessions() {
     setError('');
     setSuccessMessage('');
     try {
-      await axiosClient.post(`/sessions/${selectedSession.id}/assign-volunteers`, {
-        volunteer_ids: selectedVolunteerIds
-      });
-      
+      await acceptVolunteers(selectedSession.id, selectedVolunteerIds, user.id);
+      localStorage.setItem(
+        acceptedKey(selectedSession.id),
+        JSON.stringify([...readAccepted(selectedSession.id), ...selectedVolunteerIds]),
+      );
+
       setSuccessMessage('تم قبول المتطوعين بنجاح!');
       
+      // إزالة المتطوعين المقبولين من القائمة محلياً
       const remainingApplicants = applicants.filter(
         (vol) => !selectedVolunteerIds.includes(vol.id)
       );
@@ -219,7 +259,7 @@ export default function AvailableSessions() {
               </div>
             </div>
 
-            {/* واجهة المتطوع (إذا لم يكن هو المشرف على هذه الجلسة) */}
+            {/* واجهة المتطوع */}
             {selectedSession.supervisor_id !== user.id && (
               <div className="mt-4">
                 {selectedSession.my_application_status === 'pending' ? (
@@ -246,7 +286,7 @@ export default function AvailableSessions() {
               </div>
             )}
 
-            {/* واجهة المشرف (فقط إذا كان هو المشرف على هذه الجلسة) */}
+            {/* واجهة المشرف */}
             {selectedSession.supervisor_id === user.id && (
               <div className="border-t border-gray-100 pt-4">
                 <h4 className="text-sm font-bold text-gray-800 mb-3 flex items-center gap-2">

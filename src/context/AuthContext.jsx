@@ -30,7 +30,6 @@ export const AuthProvider = ({ children }) => {
 
   // دالة تسجيل الدخول
   const login = async (email, password) => {
-    setIsLoading(true);
     try {
       const response = await axiosClient.post('/login', { email, password });
       
@@ -54,8 +53,6 @@ export const AuthProvider = ({ children }) => {
       // طباعة الخطأ في الـ Console لمعرفة السبب
       console.error("خطأ في تسجيل الدخول:", error.response?.data || error.message);
       throw error.response?.data?.message || error.message || 'حدث خطأ في تسجيل الدخول';
-    } finally {
-      setIsLoading(false);
     }
   };
 
